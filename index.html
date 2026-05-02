@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio Matemático</title>
+    <!-- Tailwind CSS para o design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        .btn-option {
+            transition: all 0.2s;
+        }
+        .btn-option:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center p-4 font-sans text-slate-100 select-none">
+
+    <div class="max-w-md w-full bg-slate-800 rounded-3xl shadow-2xl overflow-hidden border border-slate-700 relative">
+        
+        <!-- Header -->
+        <div class="bg-slate-900/50 p-6 border-b border-slate-700 flex justify-between items-center">
+            <div class="flex items-center space-x-2 text-indigo-400">
+                <i data-lucide="brain" class="w-6 h-6"></i>
+                <h1 class="text-xl font-bold tracking-wider uppercase text-slate-200">MathGenius</h1>
+            </div>
+            <div id="high-score-display" class="hidden flex items-center space-x-1 text-amber-400 text-sm font-semibold">
+                <i data-lucide="trophy" class="w-4 h-4"></i>
+                <span>Recorde: <span id="high-score-value">0</span></span>
+            </div>
+        </div>
+
+        <div class="p-8">
+            
+            <!-- TELA INICIAL (MENU DE DIFICULDADE) -->
+            <div id="start-screen" class="text-center space-y-8 py-4">
+                <div class="mx-auto w-24 h-24 bg-indigo-500/20 rounded-full flex items-center justify-center">
+                    <i data-lucide="calculator" class="w-12 h-12 text-indigo-400"></i>
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-3xl font-bold text-white">Escolha a Dificuldade</h2>
+                    <p class="text-slate-400 text-sm">Responda o máximo que puder em 60 segundos. Erros custam 3 segundos!</p>
+                </div>
+                
+                <div class="grid grid-cols-1 gap-3 mt-6">
+                    <button onclick="startGame('facil')" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-lg transition-transform hover:scale-105 active:scale-95">
+                        Fácil (+ - x)
+                    </button>
+                    <button onclick="startGame('medio')" class="py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-lg transition-transform hover:scale-105 active:scale-95">
+                        Médio (+ - x ÷)
+                    </button>
+                    <button onclick="startGame('dificil')" class="py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold text-lg transition-transform hover:scale-105 active:scale-95">
+                        Difícil (+ - x ÷)
+                    </button>
+                    <button onclick="startGame('misto')" class="py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-lg transition-transform hover:scale-105 active:scale-95 flex justify-center items-center gap-2">
+                        <i data-lucide="shuffle" class="w-5 h-5"></i> Modo Misto
+                    </button>
+                </div>
+            </div>
+
+            <!-- TELA DO JOGO -->
+            <div id="game-screen" class="hidden space-y-8">
+                <!-- Barra de Status -->
+                <div class="flex justify-between items-center bg-slate-900/80 p-4 rounded-2xl border border-slate-700/50">
+                    <div class="flex items-center space-x-2">
+                        <div id="timer-icon-bg" class="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400">
+                            <i data-lucide="timer" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 uppercase font-bold">Tempo</p>
+                            <p id="time-display" class="text-xl font-bold text-white">0:60</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-2">
+                        <div class="text-right">
+                            <p class="text-xs text-slate-500 uppercase font-bold">Pontos</p>
+                            <p id="score-display" class="text-xl font-bold text-emerald-400">0</p>
+                        </div>
+                        <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400">
+                            <i data-lucide="star" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Display da Conta -->
+                <div id="problem-display" class="relative py-12 rounded-3xl text-center border-2 border-slate-700 bg-slate-900/50 transition-colors duration-200">
+                    <i id="feedback-correct" data-lucide="check-circle-2" class="hidden absolute top-4 right-4 text-emerald-500 w-6 h-6"></i>
+                    <i id="feedback-wrong" data-lucide="x-circle" class="hidden absolute top-4 right-4 text-red-500 w-6 h-6"></i>
+                    
+                    <h2 class="text-6xl font-black tracking-tight text-white">
+                        <span id="equation">? + ?</span> <span class="text-slate-500">=</span> <span class="text-indigo-400">?</span>
+                    </h2>
+                </div>
+
+                <!-- Botões de Resposta -->
+                <div class="grid grid-cols-2 gap-4" id="options-container">
+                    <!-- Gerados via JS -->
+                </div>
+            </div>
+
+            <!-- TELA DE FIM DE JOGO -->
+            <div id="game-over-screen" class="hidden text-center space-y-8 py-8">
+                <div class="mx-auto w-24 h-24 bg-amber-500/20 rounded-full flex items-center justify-center">
+                    <i data-lucide="trophy" class="w-12 h-12 text-amber-400"></i>
+                </div>
+                <div class="space-y-4">
+                    <h2 class="text-3xl font-bold text-white">Fim do Tempo!</h2>
+                    
+                    <div class="bg-slate-900 rounded-2xl p-6 border border-slate-700 inline-block w-full">
+                        <p class="text-slate-400 text-sm uppercase tracking-wider font-bold mb-1">Sua Pontuação</p>
+                        <p id="final-score" class="text-5xl font-black text-emerald-400">0</p>
+                    </div>
+                </div>
+                
+                <button onclick="showMenu()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-bold text-lg flex items-center justify-center space-x-2 transition-transform hover:scale-105 active:scale-95">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                    <span>Jogar Novamente</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Inicializa os ícones do Lucide
+        lucide.createIcons();
+
+        // Variáveis de Estado do Jogo
+        let score = 0;
+        let timeLeft = 60;
+        let timerInterval;
+        let currentProblem = null;
+        let currentDifficulty = 'misto';
+        let highScore = 0;
+        let isProcessingAnswer = false;
+
+        // Elementos da UI
+        const screens = {
+            start: document.getElementById('start-screen'),
+            game: document.getElementById('game-screen'),
+            gameOver: document.getElementById('game-over-screen')
+        };
+        const displays = {
+            time: document.getElementById('time-display'),
+            score: document.getElementById('score-display'),
+            equation: document.getElementById('equation'),
+            options: document.getElementById('options-container'),
+            finalScore: document.getElementById('final-score'),
+            highScoreVal: document.getElementById('high-score-value'),
+            highScoreContainer: document.getElementById('high-score-display'),
+            problemContainer: document.getElementById('problem-display'),
+            timerIconBg: document.getElementById('timer-icon-bg'),
+            iconCorrect: document.getElementById('feedback-correct'),
+            iconWrong: document.getElementById('feedback-wrong')
+        };
+
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            screens[screenName].classList.remove('hidden');
+        }
+
+        function showMenu() {
+            showScreen('start');
+        }
+
+        // --- MOTOR DE "IA" GERADOR DE CONTAS ---
+        function generateProblem(difficultySetting) {
+            let activeDifficulty = difficultySetting;
+            
+            // Se for misto, a "IA" escolhe uma dificuldade aleatória para esta rodada
+            if (activeDifficulty === 'misto') {
+                const diffs = ['facil', 'medio', 'dificil'];
+                activeDifficulty = diffs[Math.floor(Math.random() * diffs.length)];
+            }
+
+            // Define os operadores disponíveis baseados na dificuldade
+            let ops = ['+', '-'];
+            if (activeDifficulty === 'facil') ops.push('*'); // Multiplicação muito simples
+            if (activeDifficulty === 'medio' || activeDifficulty === 'dificil') ops.push('*', '/');
+
+            const op = ops[Math.floor(Math.random() * ops.length)];
+            let num1, num2, answer;
+            let maxNum;
+
+            // Configurações de limite de números
+            switch(activeDifficulty) {
+                case 'facil': maxNum = 20; break;
+                case 'medio': maxNum = 100; break;
+                case 'dificil': maxNum = 500; break;
+            }
+
+            // Geração inteligente para garantir que a conta faça sentido
+            if (op === '+') {
+                num1 = Math.floor(Math.random() * maxNum) + 1;
+                num2 = Math.floor(Math.random() * maxNum) + 1;
+                answer = num1 + num2;
+            } 
+            else if (op === '-') {
+                num1 = Math.floor(Math.random() * maxNum) + 5;
+                num2 = Math.floor(Math.random() * maxNum) + 1;
+                // A "IA" garante que o resultado não seja negativo invertendo se necessário
+                if (num1 < num2) {
+                    let temp = num1;
+                    num1 = num2;
+                    num2 = temp;
+                }
+                answer = num1 - num2;
+            } 
+            else if (op === '*') {
+                // Multiplicação tem limites menores para ser mentalmente possível
+                let maxMult = activeDifficulty === 'facil' ? 5 : (activeDifficulty === 'medio' ? 12 : 25);
+                num1 = Math.floor(Math.random() * maxMult) + 2;
+                num2 = Math.floor(Math.random() * maxMult) + 2;
+                answer = num1 * num2;
+            } 
+            else if (op === '/') {
+                // A "IA" faz a engenharia reversa para garantir que a divisão seja exata (sem vírgula)
+                let maxDiv = activeDifficulty === 'medio' ? 10 : 20;
+                let divisor = Math.floor(Math.random() * maxDiv) + 2;
+                let result = Math.floor(Math.random() * maxDiv) + 2;
+                num1 = divisor * result; // O dividendo é gerado a partir da resposta!
+                num2 = divisor;
+                answer = result;
+            }
+
+            // Gerar 3 alternativas erradas convincentes
+            let optionsSet = new Set([answer]);
+            while (optionsSet.size < 4) {
+                // Cria uma variação inteligente próxima à resposta real
+                let variance = Math.floor(Math.random() * 10) + 1;
+                if (activeDifficulty === 'dificil') variance = Math.floor(Math.random() * 30) + 1;
+                
+                let sign = Math.random() > 0.5 ? 1 : -1;
+                let wrongOption = answer + (variance * sign);
+                
+                // Evita respostas negativas
+                if (wrongOption < 0) wrongOption = Math.abs(wrongOption);
+                
+                optionsSet.add(wrongOption);
+            }
+
+            // Embaralha as alternativas
+            let optionsArray = Array.from(optionsSet);
+            optionsArray.sort(() => Math.random() - 0.5);
+
+            // Símbolos bonitos para a tela
+            let displayOp = op;
+            if (op === '*') displayOp = '×';
+            if (op === '/') displayOp = '÷';
+
+            return {
+                text: `${num1} ${displayOp} ${num2}`,
+                answer: answer,
+                options: optionsArray
+            };
+        }
+
+        // --- LÓGICA DO JOGO ---
+
+        function startGame(difficulty) {
+            currentDifficulty = difficulty;
+            score = 0;
+            timeLeft = 60;
+            isProcessingAnswer = false;
+            
+            displays.score.innerText = score;
+            updateTimerDisplay();
+            
+            showScreen('game');
+            nextProblem();
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            // Não deixa o tempo ficar negativo na UI
+            let displayTime = Math.max(0, timeLeft);
+            displays.time.innerText = `0:${displayTime.toString().padStart(2, '0')}`;
+            
+            // Efeitos visuais se o tempo estiver acabando
+            if (timeLeft <= 10 && timeLeft > 0) {
+                displays.time.classList.add('text-red-400');
+                displays.time.classList.remove('text-white');
+                displays.timerIconBg.classList.replace('bg-blue-500/20', 'bg-red-500/20');
+                displays.timerIconBg.classList.replace('text-blue-400', 'text-red-400');
+                displays.timerIconBg.classList.add('animate-pulse');
+            } else {
+                displays.time.classList.remove('text-red-400');
+                displays.time.classList.add('text-white');
+                displays.timerIconBg.classList.replace('bg-red-500/20', 'bg-blue-500/20');
+                displays.timerIconBg.classList.replace('text-red-400', 'text-blue-400');
+                displays.timerIconBg.classList.remove('animate-pulse');
+            }
+        }
+
+        function nextProblem() {
+            currentProblem = generateProblem(currentDifficulty);
+            displays.equation.innerText = currentProblem.text;
+            
+            displays.options.innerHTML = '';
+            
+            currentProblem.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option py-6 text-2xl font-bold bg-slate-700 hover:bg-slate-600 text-white rounded-2xl";
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(opt);
+                displays.options.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedAnswer) {
+            if (isProcessingAnswer) return;
+            isProcessingAnswer = true;
+
+            const isCorrect = (selectedAnswer === currentProblem.answer);
+
+            if (isCorrect) {
+                // Acertou
+                score++;
+                displays.score.innerText = score;
+                
+                // Feedback visual de acerto
+                displays.problemContainer.classList.replace('border-slate-700', 'border-emerald-500');
+                displays.problemContainer.classList.replace('bg-slate-900/50', 'bg-emerald-500/10');
+                displays.iconCorrect.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    resetProblemVisuals();
+                    nextProblem();
+                    isProcessingAnswer = false;
+                }, 300);
+
+            } else {
+                // Errou
+                timeLeft -= 3; // Punição de tempo
+                updateTimerDisplay();
+                
+                // Feedback visual de erro
+                displays.problemContainer.classList.replace('border-slate-700', 'border-red-500');
+                displays.problemContainer.classList.replace('bg-slate-900/50', 'bg-red-500/10');
+                displays.problemContainer.classList.add('animate-shake');
+                displays.iconWrong.classList.remove('hidden');
+
+                setTimeout(() => {
+                    resetProblemVisuals();
+                    displays.problemContainer.classList.remove('animate-shake');
+                    isProcessingAnswer = false;
+                }, 400);
+            }
+        }
+
+        function resetProblemVisuals() {
+            displays.problemContainer.className = "relative py-12 rounded-3xl text-center border-2 border-slate-700 bg-slate-900/50 transition-colors duration-200";
+            displays.iconCorrect.classList.add('hidden');
+            displays.iconWrong.classList.add('hidden');
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            displays.finalScore.innerText = score;
+            
+            if (score > highScore) {
+                highScore = score;
+                displays.highScoreVal.innerText = highScore;
+                displays.highScoreContainer.classList.remove('hidden');
+            }
+            
+            showScreen('gameOver');
+        }
+
+    </script>
+</body>
+</html>
